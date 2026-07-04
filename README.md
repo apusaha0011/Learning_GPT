@@ -1,158 +1,155 @@
-﻿# LearningGPT AI Service
+﻿# LearningGPT AI Coach
 
-AI-powered learning assistant with RAG (Retrieval-Augmented Generation) capabilities.
+LearningGPT AI Coach is a FastAPI-based backend for AI-powered learning and tutoring. It combines retrieval-augmented generation (RAG), course-aware document indexing, and guided learning workflows to provide contextual answers, answer evaluation, and structured learning experiences.
 
-## Features
+## Project Analysis
 
-- Course-based document processing and indexing
-- Semantic search using FAISS vector store
-- Chat API with context-aware responses
-- Guided learning and answer evaluation
-- Admin question generation from documents
+This repository is a backend service rather than a full frontend application. The core idea is to let users interact with an AI coach that can:
 
-## Quick Start (Local Docker)
+- answer course-related questions using indexed course documents,
+- evaluate user answers against expected topics and course context,
+- generate guided learning questions for each module,
+- manage and rebuild vector indexes for one or more courses,
+- extract quiz questions from DOCX/PDF materials for downstream use.
 
-1. **Set environment variables:**
-   ```
-   cp .env.production.example .env
-   # Edit .env with your OPENAI_API_KEY
-   ```
+### Architecture at a Glance
 
-2. **Build and run:**
+- FastAPI application entry point: [app/main.py](app/main.py)
+- API routes for chat, guided learning, admin, and health: [app/api/routes](app/api/routes)
+- Application configuration and environment settings: [app/config.py](app/config.py)
+- RAG and vector store logic: [app/services](app/services)
+- Quiz and document extraction utilities: [admin_question_generation](admin_question_generation)
+
+### Main Capabilities
+
+- Free chat mode with course-specific context
+- Guided learning mode with module-based question generation
+- Answer evaluation with feedback and scoring
+- Persistent FAISS-based vector search
+- Course document ingestion and vector index management
+- Docker-based deployment
+
+## Tech Stack
+
+- Python 3.10+
+- FastAPI + Uvicorn
+- Pydantic + Pydantic Settings
+- OpenAI / LangChain
+- FAISS + sentence-transformers
+- python-docx + pypdf
+- Docker Compose
+
+## Prerequisites
+
+Before running the project, make sure you have:
+
+- Python 3.10 or newer
+- An OpenAI API key
+- Optional: Docker and Docker Compose for containerized deployment
+
+## Installation
+
+1. Clone the repository
    ```bash
-   docker-compose up -d --build
+   git clone https://github.com/apusaha0011/Learning_GPT.git
+   cd Learning_GPT
    ```
 
-3. **Check health:**
+2. Create a virtual environment
    ```bash
-   curl http://localhost:8008/health
+   python -m venv .venv
+   .venv\Scripts\activate   # On Windows
+   # source .venv/bin/activate  # On macOS/Linux
    ```
 
-4. **Access API docs:**
-   Open http://localhost:8008/docs
-
-## DigitalOcean Deployment
-
-### Option 1: App Platform (Recommended)
-
-1. **Push to Container Registry:**
+3. Install dependencies
    ```bash
-   # Install doctl CLI
-   doctl auth init
-   doctl registry login
-   
-   # Build and push
-   docker build -t registry.digitalocean.com/your-registry/learninggpt-ai:latest .
-   docker push registry.digitalocean.com/your-registry/learninggpt-ai:latest
+   pip install -r requirements.txt
    ```
 
-2. **Create App Platform app:**
-   - Go to DigitalOcean App Platform
-   - Select your container image
-   - Set environment variables (OPENAI_API_KEY, etc.)
-   - Add a managed database volume for /app/data
-   - Deploy
-
-### Option 2: Droplet with Docker
-
-1. **Create Droplet:**
-   - Choose Docker image from Marketplace
-   - Minimum: 2GB RAM, 1 vCPU (for embeddings)
-   - Recommended: 4GB RAM, 2 vCPU
-
-2. **Create Block Storage Volume:**
+4. Configure environment variables
    ```bash
-   # On the droplet
-   sudo mkdir -p /mnt/ai_data
-   # Mount your DO volume to /mnt/ai_data
+   copy .env.example .env
    ```
 
-3. **Deploy:**
-   ```bash
-   # SSH into droplet
-   ssh root@your-droplet-ip
-   
-   # Clone or copy your code
-   git clone your-repo
-   cd learninggpt_ai
-   
-   # Create .env
-   cp .env.production.example .env
-   nano .env  # Add your OPENAI_API_KEY
-   
-   # Run with volume mount
-   docker run -d \
-     --name learninggpt-ai \
-     -p 8008:8008 \
-     --env-file .env \
-     -v /mnt/ai_data/vector_store:/app/data/vector_store \
-     -v /mnt/ai_data/documents:/app/data/documents \
-     --restart unless-stopped \
-     registry.digitalocean.com/your-registry/learninggpt-ai:latest
-   ```
+   Then update [.env](.env) with your values, especially:
+   - OPENAI_API_KEY
+   - SESSION_SECRET_KEY
+   - CORS_ORIGINS (optional)
 
-4. **Setup Nginx (optional):**
-   ```bash
-   sudo apt install nginx
-   # Configure reverse proxy to localhost:8008
-   ```
+## Running Locally
 
-## API Endpoints
+Start the API with:
+
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8008
+```
+
+Then open:
+
+- API docs: http://localhost:8008/api/docs
+- Health check: http://localhost:8008/health
+
+## Running with Docker
+
+```bash
+docker compose up -d --build
+```
+
+The service will be available at:
+
+- http://localhost:8008/health
+- http://localhost:8008/api/docs
+
+## Key API Endpoints
 
 ### Health
-- `GET /health` - Health check
+- GET /health
 
 ### Chat
-- `POST /api/v1/chat/` - Chat with AI coach
-- `POST /api/v1/chat/evaluate` - Evaluate student answer
-
-### Admin (Course Management)
-- `POST /api/v1/admin/course/process-documents` - Index course documents
-- `GET /api/v1/admin/course/{course_id}/status` - Get course index status
-- `GET /api/v1/admin/courses` - List all indexed courses
-- `DELETE /api/v1/admin/course/{course_id}` - Delete course index
+- POST /api/v1/chat/
+- POST /api/v1/chat/evaluate
 
 ### Guided Learning
-- `POST /api/v1/guided/question` - Generate guided question
-- `POST /api/v1/guided/answer` - Submit and evaluate answer
+- POST /api/v1/guided/question
+- POST /api/v1/guided/answer
 
-## Vector Store
-
-FAISS indexes are stored at `VECTOR_STORE_PATH` (default: `/app/data/vector_store`).
-
-Each course has its own subfolder:
-```
-/app/data/vector_store/
-  course_id_1/
-    faiss_index.bin
-    metadata.json
-  course_id_2/
-    faiss_index.bin
-    metadata.json
-```
-
-**Important:** Mount this as a persistent volume to preserve indexes across container restarts.
+### Admin
+- POST /api/v1/admin/rebuild-index
+- GET /api/v1/admin/status
+- POST /api/v1/admin/process-documents
+- POST /api/v1/admin/course/process-documents
+- GET /api/v1/admin/course/{course_id}/status
 
 ## Environment Variables
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| OPENAI_API_KEY | Yes | - | OpenAI API key |
-| PORT | No | 8008 | Server port |
-| VECTOR_STORE_PATH | No | /app/data/vector_store | FAISS index storage |
-| CORS_ORIGINS | No | * | Allowed CORS origins |
-| LOG_LEVEL | No | INFO | Logging level |
+| Variable | Required | Description |
+|----------|----------|-------------|
+| OPENAI_API_KEY | Yes | OpenAI API credential used by the LLM and embeddings |
+| SESSION_SECRET_KEY | Yes | Secret key for session-based behavior |
+| VECTOR_STORE_PATH | No | Location for FAISS vector store files |
+| CORS_ORIGINS | No | Allowed frontend origins |
+| LOG_LEVEL | No | Logging level |
+| API_PORT | No | Port used by the API server |
 
-## Development
+## Project Structure
 
-```bash
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # or venv\Scripts\activate on Windows
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run locally
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8008
+```text
+app/
+  api/routes/        # FastAPI routers
+  services/          # RAG, document processing, vector stores
+  models/            # Pydantic request/response models
+  utils/             # Logging, validation, OpenAI helpers
+admin_question_generation/
+  # Quiz extraction and document parsing utilities
 ```
+
+## Notes
+
+- The application uses a FAISS vector store and expects course materials to be indexed before chat and guided learning requests can return strong results.
+- For production deployments, persist the vector store and document directories so indexes survive container restarts.
+- The repository also includes test scripts and helper modules for document processing and extraction experiments.
+
+## License
+
+This project is intended for internal or educational use unless otherwise specified by the repository owner.
