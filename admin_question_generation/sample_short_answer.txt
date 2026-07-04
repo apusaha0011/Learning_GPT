@@ -1,0 +1,14 @@
+Question 1) What is your name?
+Answer: Your name is the unique identifier given to you by your parents or guardians at birth. It distinguishes you from other individuals and is used for identification purposes.
+
+Question 2) What is Scrum?
+Answer: Scrum is an agile framework for managing and completing complex projects. It emphasizes iterative progress, team collaboration, and continuous improvement through short development cycles called Sprints.
+
+Q3. What is a Sprint?
+Ans: A Sprint is a time-boxed iteration in Scrum, typically lasting 1-4 weeks, during which a potentially shippable product increment is created. It includes planning, daily standups, development work, review, and retrospective.
+
+4) Who is the Scrum Master?
+A: The Scrum Master is a servant-leader for the Scrum Team who helps everyone understand Scrum theory, practices, rules, and values. They remove impediments and facilitate Scrum events.
+
+Question 5) What are Scrum artifacts?
+Answer: Scrum artifacts are the Product Backlog, Sprint Backlog, and Product Increment. These provide transparency and opportunities for inspection and adaptation.

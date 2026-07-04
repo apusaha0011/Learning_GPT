@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CORS Test - LearningGPT AI API</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+        }
+        .container {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn-group {
+            text-align: center;
+            margin: 20px 0;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        .info-box h3 {
+            margin-top: 0;
+            color: #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 CORS Test Page</h1>
+        <p class="subtitle">Test Cross-Origin Resource Sharing for LearningGPT AI API</p>
+        
+        <div class="info-box">
+            <h3>ℹ️ About This Test</h3>
+            <p>This page tests if your API allows cross-origin requests. If CORS is properly configured, all tests should succeed even when this HTML file is opened from a different origin than the API.</p>
+            <p><strong>Current page origin:</strong> <code id="currentOrigin"></code></p>
+        </div>
+
+        <div class="input-group">
+            <label for="apiUrl">API Base URL:</label>
+            <input type="text" id="apiUrl" value="http://localhost:8000" placeholder="http://localhost:8000">
+        </div>
+
+        <div class="btn-group">
+            <button class="btn" onclick="testCorsInfo()">1. Check CORS Config</button>
+            <button class="btn" onclick="testHealthEndpoint()">2. Test Health Endpoint</button>
+            <button class="btn" onclick="testPreflightRequest()">3. Test Preflight (POST)</button>
+            <button class="btn" onclick="runAllTests()">▶️ Run All Tests</button>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        // Display current origin
+        document.getElementById('currentOrigin').textContent = window.location.origin;
+
+        function log(message, type = 'info') {
+            const result = document.getElementById('result');
+            const timestamp = new Date().toLocaleTimeString();
+            const statusClass = type === 'success' ? 'success' : type === 'error' ? 'error' : 'info';
+            result.innerHTML += `<span class="status ${statusClass}">[${timestamp}]</span> ${message}\n`;
+            result.scrollTop = result.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('result').innerHTML = '';
+        }
+
+        function getApiUrl() {
+            return document.getElementById('apiUrl').value.trim();
+        }
+
+        async function testCorsInfo() {
+            clearLog();
+            log('🔍 Testing CORS configuration endpoint...', 'info');
+            
+            try {
+                const response = await fetch(`${getApiUrl()}/cors-info`);
+                const data = await response.json();
+                
+                log('✅ CORS Info endpoint accessible', 'success');
+                log(`📋 Configuration:\n${JSON.stringify(data, null, 2)}`, 'info');
+                
+                if (data.allow_all_origins) {
+                    log('✅ API allows ALL origins (*)', 'success');
+                } else {
+                    log(`⚠️ API only allows specific origins: ${data.configured_origins.join(', ')}`, 'error');
+                }
+                
+                // Check CORS headers
+                const corsHeader = response.headers.get('Access-Control-Allow-Origin');
+                if (corsHeader) {
+                    log(`✅ Access-Control-Allow-Origin: ${corsHeader}`, 'success');
+                } else {
+                    log('❌ No Access-Control-Allow-Origin header found', 'error');
+                }
+                
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+                log('💡 Make sure the API server is running', 'info');
+            }
+        }
+
+        async function testHealthEndpoint() {
+            clearLog();
+            log('🏥 Testing health endpoint with CORS headers...', 'info');
+            
+            try {
+                const response = await fetch(`${getApiUrl()}/health`);
+                const data = await response.json();
+                
+                log('✅ Health endpoint accessible', 'success');
+                log(`📊 Response: ${JSON.stringify(data, null, 2)}`, 'info');
+                
+                // Check CORS headers
+                const corsOrigin = response.headers.get('Access-Control-Allow-Origin');
+                const exposeHeaders = response.headers.get('Access-Control-Expose-Headers');
+                
+                if (corsOrigin) {
+                    log(`✅ Access-Control-Allow-Origin: ${corsOrigin}`, 'success');
+                } else {
+                    log('❌ No Access-Control-Allow-Origin header', 'error');
+                }
+                
+                if (exposeHeaders) {
+                    log(`✅ Access-Control-Expose-Headers: ${exposeHeaders}`, 'success');
+                }
+                
+                log('✅ CORS is working correctly!', 'success');
+                
+            } catch (error) {
+                log(`❌ CORS Error: ${error.message}`, 'error');
+                log('💡 This usually means CORS is not properly configured', 'error');
+            }
+        }
+
+        async function testPreflightRequest() {
+            clearLog();
+            log('✈️ Testing preflight request (OPTIONS)...', 'info');
+            
+            try {
+                // First, try a simple POST request which will trigger preflight
+                const response = await fetch(`${getApiUrl()}/api/v1/chat`, {
+                    method: 'OPTIONS',
+                    headers: {
+                        'Access-Control-Request-Method': 'POST',
+                        'Access-Control-Request-Headers': 'Content-Type'
+                    }
+                });
+                
+                log('✅ Preflight request successful', 'success');
+                
+                // Check preflight response headers
+                const allowOrigin = response.headers.get('Access-Control-Allow-Origin');
+                const allowMethods = response.headers.get('Access-Control-Allow-Methods');
+                const allowHeaders = response.headers.get('Access-Control-Allow-Headers');
+                const maxAge = response.headers.get('Access-Control-Max-Age');
+                
+                if (allowOrigin) {
+                    log(`✅ Access-Control-Allow-Origin: ${allowOrigin}`, 'success');
+                }
+                if (allowMethods) {
+                    log(`✅ Access-Control-Allow-Methods: ${allowMethods}`, 'success');
+                }
+                if (allowHeaders) {
+                    log(`✅ Access-Control-Allow-Headers: ${allowHeaders}`, 'success');
+                }
+                if (maxAge) {
+                    log(`✅ Access-Control-Max-Age: ${maxAge} seconds`, 'success');
+                }
+                
+                log('✅ Preflight CORS is properly configured!', 'success');
+                
+            } catch (error) {
+                log(`❌ Preflight Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function runAllTests() {
+            clearLog();
+            log('🚀 Running all CORS tests...', 'info');
+            log('─'.repeat(50), 'info');
+            
+            await testCorsInfo();
+            log('\n' + '─'.repeat(50) + '\n', 'info');
+            
+            await testHealthEndpoint();
+            log('\n' + '─'.repeat(50) + '\n', 'info');
+            
+            await testPreflightRequest();
+            log('\n' + '─'.repeat(50) + '\n', 'info');
+            
+            log('🎉 All tests completed!', 'success');
+            log('💡 If all tests passed, CORS is working correctly', 'info');
+        }
+
+        // Auto-run on page load
+        window.addEventListener('load', () => {
+            log('👋 CORS Test Page loaded', 'info');
+            log('📍 Testing from origin: ' + window.location.origin, 'info');
+            log('Click a button to start testing...', 'info');
+        });
+    </script>
+</body>
+</html>

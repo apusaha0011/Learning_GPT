@@ -1,0 +1,42 @@
+﻿# ============================================
+# LearningGPT AI Service - Dependencies
+# ============================================
+
+# Web Framework
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-dotenv
+
+# LangChain ecosystem
+langchain
+langchain-community
+langchain-openai
+
+# OpenAI
+openai
+
+# Vector database
+faiss-cpu
+sentence-transformers
+
+# Document processing
+python-docx
+pypdf
+
+# Authentication & Security
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+
+# HTTP client
+httpx
+
+# Retry logic for robustness
+tenacity
+
+# Utilities
+numpy
+torch
+transformers

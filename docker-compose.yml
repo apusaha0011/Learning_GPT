@@ -1,0 +1,39 @@
+﻿# ============================================
+# LearningGPT AI Service - Docker Compose
+# ============================================
+version: '3.8'
+
+services:
+  ai-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: learninggpt-ai
+    ports:
+      - "8008:8008"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - VECTOR_STORE_PATH=/app/data/vector_store
+      - DOCUMENTS_PATH=/app/data/documents
+      - LOG_LEVEL=INFO
+      - CORS_ORIGINS=*
+    volumes:
+      # Persistent storage for vector store
+      - vector_store_data:/app/data/vector_store
+      # Persistent storage for documents
+      - documents_data:/app/data/documents
+      # Logs (optional)
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8008/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  vector_store_data:
+    driver: local
+  documents_data:
+    driver: local
